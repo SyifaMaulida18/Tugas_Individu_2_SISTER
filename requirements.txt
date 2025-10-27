@@ -1,0 +1,14 @@
+# --- requirements.txt ---
+fastapi
+uvicorn[standard]
+redis
+python-dotenv
+aiohttp==3.9.5
+
+
+# Untuk benchmark
+locust
+uhashring
+
+
+cachetools

@@ -1,0 +1,53 @@
+# --- docker/Dockerfile.node ---
+# 1. Gunakan base image Python 3.10
+FROM python:3.10-slim
+
+
+# 2. Set working directory di dalam container
+WORKDIR /app
+
+
+# 3. Set environment variable agar Python log langsung
+ENV PYTHONUNBUFFERED 1
+
+
+# 4. Salin file requirements
+COPY requirements.txt .
+
+
+# 5. Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# --- docker/Dockerfile.node ---
+# 1. Gunakan base image Python 3.10
+FROM python:3.10-slim
+
+
+# 2. Set working directory di dalam container
+WORKDIR /app
+
+
+# 3. Set environment variable agar Python log langsung
+ENV PYTHONUNBUFFERED 1
+
+
+# 4. Salin file requirements
+COPY requirements.txt .
+
+
+# 5. Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# 6. Salin semua source code
+COPY ./src /app/src
+COPY .env .env
+
+
+# 7. Perintah default untuk menjalankan node
+# Kita akan menjalankan skrip queue_node.py
+CMD ["python", "src/nodes/queue_node.py"]
+
+
+

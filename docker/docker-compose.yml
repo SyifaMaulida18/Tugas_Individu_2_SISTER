@@ -1,0 +1,225 @@
+# --- docker/docker-compose.yml ---
+version: '3.8'
+
+
+services:
+  # 1. Layanan Redis
+  redis:
+    image: "redis:7-alpine"
+    container_name: redis_db
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # 2. Node Antrian 1
+  node1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: node-1
+    depends_on:
+      - redis
+    ports:
+      - "8000:8000" # Mapping port host:container
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=node1
+      - API_PORT=8000
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  # 3. Node Antrian 2
+  node2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: node-2
+    depends_on:
+      - redis
+    ports:
+      - "8001:8001" # Port berbeda di host
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=node2
+      - API_PORT=8001
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  # 4. Node Antrian 3
+  node3:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: node-3
+    depends_on:
+      - redis
+    ports:
+      - "8002:8002" # Port berbeda di host
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=node3
+      - API_PORT=8002
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  # --- LAYANAN BARU: DISTRIBUTED LOCK MANAGER (RAFT) ---
+  lock_node1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: lock-node-1
+    depends_on:
+      - redis
+    ports:
+      - "9000:9000" # Port host:container
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=lock_node1
+      - API_PORT=9000
+      - RAFT_NODES=http://lock_node1:9000,http://lock_node2:9001,http://lock_node3:9002
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/lock_manager.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  lock_node2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: lock-node-2
+    depends_on:
+      - redis
+    ports:
+      - "9001:9001"
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=lock_node2
+      - API_PORT=9001
+      - RAFT_NODES=http://lock_node1:9000,http://lock_node2:9001,http://lock_node3:9002
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/lock_manager.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  lock_node3:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: lock-node-3
+    depends_on:
+      - redis
+    ports:
+      - "9002:9002"
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=lock_node3
+      - API_PORT=9002
+      - RAFT_NODES=http://lock_node1:9000,http://lock_node2:9001,http://lock_node3:9002
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/lock_manager.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  # --- LAYANAN BARU: DISTRIBUTED CACHE (MESI) ---
+  cache_node1:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: cache-node-1
+    depends_on:
+      - redis
+    ports:
+      - "7000:7000" # Port host:container
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=cache_node1
+      - API_PORT=7000
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/cache_node.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  cache_node2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: cache-node-2
+    depends_on:
+      - redis
+    ports:
+      - "7001:7001"
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=cache_node2
+      - API_PORT=7001
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/cache_node.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+  cache_node3:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    container_name: cache-node-3
+    depends_on:
+      - redis
+    ports:
+      - "7002:7002"
+    environment:
+      - REDIS_HOST=redis
+      - NODE_ID=cache_node3
+      - API_PORT=7002
+    env_file:
+      - ../.env
+    command: ["python", "src/nodes/cache_node.py"]
+    restart: unless-stopped
+    networks:
+      - backend
+
+
+# --- Volume Persistensi ---
+volumes:
+  redis_data:
+
+
+# --- Network Internal ---
+networks:
+  backend:
