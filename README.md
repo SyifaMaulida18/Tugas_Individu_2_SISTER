@@ -74,5 +74,7 @@ Buka UI: [http://localhost:8089](http://localhost:8089)
   docker ps
 
 ---
+Youtube : https://youtu.be/vgmqTw1XaeU?si=xGMBnkYbKEyjgEVt
+Laporan : https://drive.google.com/file/d/1XYg33julRBvQu2xEB8--nIuwFIOexhY6/view?usp=sharing
 
 MIT License © 2025 — Pengembangan: *Syifa Maulida*
